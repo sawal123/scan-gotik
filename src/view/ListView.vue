@@ -70,7 +70,9 @@ const fetchVerifiedTickets = async () => {
         hasAvatar: !!(item.user_image && item.user_image !== ''),
         avatar: item.user_image,
         initials: (item.user_name || '?').charAt(0).toUpperCase(),
-        waktu_verifikasi: item.waktu_verifikasi
+        waktu_verifikasi: item.waktu_verifikasi,
+        purchaseDate: item.purchase_date || '-',
+        verifiedAt: item.verified_at || null
       }))
       if (users.value.length > 0 && eventTitle.value === 'Memuat Event...') {
         eventTitle.value = users.value[0].event
@@ -194,6 +196,11 @@ onMounted(() => {
               <span class="bg-[var(--color-gotik-yellow)] text-black text-[11px] font-bold px-1.5 py-0.5 rounded-[4px] leading-none">{{ user.inv }}</span>
             </div>
             <p class="text-[13px] text-gray-400 truncate">{{ user.event }}</p>
+            <div class="flex gap-3 mt-1 text-[11px] text-gray-500">
+              <span>Pembelian {{ user.purchaseDate }}</span>
+              <span v-if="user.verifiedAt">Verifikasi {{ user.verifiedAt }}</span>
+              <span v-else class="text-gray-600">Belum diverifikasi</span>
+            </div>
           </div>
           
           <!-- Tickets -->

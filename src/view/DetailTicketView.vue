@@ -21,7 +21,9 @@ const ticketData = ref({
     invoice: '-'
   },
   tickets: [] as any[],
-  status: '-'
+  status: '-',
+  purchaseDate: '-',
+  verifiedAt: null as string | null
 })
 
 const fetchTicketDetail = async () => {
@@ -51,7 +53,9 @@ const fetchTicketDetail = async () => {
           type: t.jenis_tiket,
           count: t.qty
         })),
-        status: td.status_verifikasi
+        status: td.status_verifikasi,
+        purchaseDate: td.order_date || '-',
+        verifiedAt: td.verified_at || null
       }
     } else {
       errorMessage.value = result.message || 'Gagal memuat detail tiket'
@@ -142,6 +146,12 @@ onMounted(() => {
             
             <div class="text-gray-200 font-normal">Invoice</div>
             <div class="text-gray-200">{{ ticketData.buyer.invoice }}</div>
+
+            <div class="text-gray-200 font-normal">Pembelian</div>
+            <div class="text-gray-200">{{ ticketData.purchaseDate }}</div>
+
+            <div class="text-gray-200 font-normal">Verifikasi</div>
+            <div class="text-gray-200">{{ ticketData.verifiedAt || 'Belum diverifikasi' }}</div>
           </div>
           
           <!-- Ticket Subtitle -->
