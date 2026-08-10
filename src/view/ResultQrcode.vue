@@ -280,6 +280,18 @@ const handleBack = () => {
   router.back()
 }
 
+const handleRetry = () => {
+  // Clean up stale credentials before retry
+  clearSessionCredentials()
+  // For manual mode, go back to home so the operator can re-select event
+  // For QR mode, go to scan page
+  if (scanMode.value === 'manual') {
+    router.push('/')
+  } else {
+    router.push('/scan')
+  }
+}
+
 onMounted(() => {
   void fetchTicketSearch()
 })
@@ -310,7 +322,7 @@ onMounted(() => {
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
           <p class="text-white font-medium mb-4">{{ errorMessage }}</p>
-          <button @click="router.push('/scan')" class="bg-gray-800 text-white px-6 py-2 rounded-xl text-sm font-bold hover:bg-gray-700 transition">Scan Ulang</button>
+          <button @click="handleRetry" class="bg-gray-800 text-white px-6 py-2 rounded-xl text-sm font-bold hover:bg-gray-700 transition">Scan Ulang</button>
         </div>
       </div>
 
