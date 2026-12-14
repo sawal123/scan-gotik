@@ -8,6 +8,7 @@ import ScanBarcode from '../view/ScanBarcode.vue'
 import ResultQrcode from '../view/ResultQrcode.vue'
 import ProfileView from '../view/ProfileView.vue'
 import EditPasswordView from '../view/EditPasswordView.vue'
+import AuthCallbackView from '../view/AuthCallbackView.vue'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,6 +17,11 @@ const router = createRouter({
             path: '/login',
             name: 'login',
             component: LoginView
+        },
+        {
+            path: '/auth/callback',
+            name: 'auth-callback',
+            component: AuthCallbackView
         },
         {
             path: '/',
@@ -61,6 +67,8 @@ const router = createRouter({
 })
 
 router.beforeEach((to, from, next) => {
+    if (to.name === 'auth-callback') return next()
+
     const isAuthenticated = !!localStorage.getItem('auth_token')
     if (to.name !== 'login' && !isAuthenticated) next({ name: 'login' })
     else if (to.name === 'login' && isAuthenticated) next({ name: 'home' })

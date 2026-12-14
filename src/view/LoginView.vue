@@ -1,22 +1,34 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import api from '@/api/api'
 import PasswordField from '@/components/PasswordField.vue'
 import { normalizeUser, writeUser } from '@/utils/user'
+import { GOOGLE_AUTH_URL, getGoogleRedirectErrorMessage } from '@/utils/googleAuth'
 
 const router = useRouter()
+const route = useRoute()
 const email = ref('')
 const password = ref('')
 const isSubmitting = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
 
+const handleGoogleLogin = () => {
+  window.location.href = GOOGLE_AUTH_URL
+}
+
 onMounted(() => {
   const flash = sessionStorage.getItem('flash_message')
   if (flash) {
     successMessage.value = flash
     sessionStorage.removeItem('flash_message')
+  }
+
+  const authError = route.query.error
+  if (typeof authError === 'string' && authError) {
+    errorMessage.value = getGoogleRedirectErrorMessage(authError)
+    window.history.replaceState({}, '', '/login')
   }
 })
 
@@ -159,9 +171,8 @@ const handleLogin = async () => {
 
           <button
             type="button"
-            disabled
-            aria-disabled="true"
-            class="w-full inline-flex items-center justify-center gap-3 rounded-md bg-surface-container-low border border-outline-variant px-4 py-3.5 text-on-surface font-label text-label-lg opacity-60 cursor-not-allowed"
+            class="w-full inline-flex items-center justify-center gap-3 rounded-md bg-surface-container-low border border-outline-variant px-4 py-3.5 text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            @click="handleGoogleLogin"
           >
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="shrink-0">
               <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
