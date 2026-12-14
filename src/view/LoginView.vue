@@ -1,20 +1,31 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import api from '@/api/api'
+import PasswordField from '@/components/PasswordField.vue'
+import { normalizeUser, writeUser } from '@/utils/user'
 
 const router = useRouter()
 const email = ref('')
 const password = ref('')
 const isSubmitting = ref(false)
 const errorMessage = ref('')
+const successMessage = ref('')
+
+onMounted(() => {
+  const flash = sessionStorage.getItem('flash_message')
+  if (flash) {
+    successMessage.value = flash
+    sessionStorage.removeItem('flash_message')
+  }
+})
 
 const handleLogin = async () => {
   if (!email.value || !password.value) return
 
   isSubmitting.value = true
   errorMessage.value = ''
-  
+
   try {
     const response = await api.post('/login', {
       email: email.value,
@@ -22,18 +33,14 @@ const handleLogin = async () => {
     })
     const result = response.data
 
-    // ... kode login sebelumnya ...
-
     const user = result.user || result.data?.user
     if (user) {
-      // Simpan objek utuh agar bisa di-parse di halaman lain
-      localStorage.setItem('user_data', JSON.stringify({
-        name: user.name || user.user_name || 'User',
-        gambar: user.gambar || user.avatar || user.user_image || ''
+      writeUser(normalizeUser({
+        ...user,
+        email: user.email || result.email || result.data?.email || ''
       }))
     }
 
-    // Tetap simpan token
     const token = result.token || result.data?.token
     if (token) {
       localStorage.setItem('auth_token', token)
@@ -51,52 +58,125 @@ const handleLogin = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gotik-dark text-white flex flex-col items-center justify-center px-8 relative font-sans">
-    
-    <div class="mb-12 text-center">
-      <div class="flex items-center justify-center mb-6">
-        <div class="w-12 h-12 bg-gotik-yellow rounded-xl flex items-center justify-center mr-3">
-          <svg class="w-8 h-8 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"></path></svg>
+  <div class="min-h-screen w-full bg-surface flex flex-col p-gutter-lg md:p-gutter-xl">
+    <div class="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-center">
+      <!-- Mobile brand & welcome -->
+      <header class="md:hidden flex flex-col items-center text-center gap-3 mb-8">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-display-lg-mobile" aria-hidden="true">confirmation_number</span>
+          </div>
+          <span class="font-display text-display-lg-mobile tracking-tight">
+            <span class="text-on-surface">Go</span><span class="text-primary-container">Tik</span>
+          </span>
         </div>
-        <h1 class="text-4xl font-bold tracking-wide">Go<span class="text-gotik-yellow">Tik</span></h1>
-      </div>
-      <h2 class="text-3xl font-bold mb-2">Welcome Back</h2>
-      <p class="text-gray-400 text-sm">Let's continue your journey</p>
+        <div class="flex flex-col gap-1 pt-2">
+          <h1 class="font-headline text-headline-md text-on-surface">Welcome Back</h1>
+          <p class="font-body text-body-md text-on-surface-variant">Let's continue your journey</p>
+        </div>
+      </header>
+
+      <!-- Auth card -->
+      <main class="w-full rounded-lg bg-surface-container border border-outline-variant overflow-hidden grid grid-cols-12">
+        <!-- Brand panel (desktop) -->
+        <section class="hidden md:flex md:col-span-5 relative min-h-80 bg-surface-container-high flex-col justify-between p-6 overflow-hidden border-r border-outline-variant">
+          <span class="material-symbols-outlined absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-[180px] text-primary-container/10 select-none" aria-hidden="true">confirmation_number</span>
+          <div class="absolute inset-0 bg-gradient-to-t from-surface-container-lowest via-surface-container-lowest/75 to-surface-container-lowest/40" aria-hidden="true" />
+          <div class="relative z-10 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">confirmation_number</span>
+            </div>
+            <span class="font-display text-headline-md tracking-tight">
+              <span class="text-on-surface">Go</span><span class="text-primary-container">Tik</span>
+            </span>
+          </div>
+          <div class="relative z-10 flex flex-col gap-2 pt-16">
+            <h2 class="font-headline text-title-lg text-on-surface text-balance">Event Check-In &amp; Ticket Verification</h2>
+            <p class="font-body text-body-sm text-on-surface-variant text-pretty">
+              Kelola penjualan tiket, pindai barcode pengunjung, dan pantau kehadiran acara secara real-time.
+            </p>
+          </div>
+        </section>
+
+        <!-- Form panel -->
+        <section class="col-span-12 md:col-span-7 p-6 md:p-8 flex flex-col justify-center gap-6">
+          <header class="hidden md:flex flex-col gap-1">
+            <h1 class="font-headline text-display-lg text-on-surface">Welcome Back</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Let's continue your journey</p>
+          </header>
+
+          <form class="flex flex-col gap-4" @submit.prevent="handleLogin">
+            <div v-if="successMessage" class="rounded-md bg-success-container border border-success/40 px-3 py-2.5 font-body text-body-sm text-on-success-container text-center">
+              {{ successMessage }}
+            </div>
+            <div v-if="errorMessage" class="rounded-md bg-error/10 border border-error/40 px-3 py-2.5 font-body text-body-sm text-error text-center">
+              {{ errorMessage }}
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="login-email" class="font-label text-label-sm text-on-surface-variant">Email</label>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined text-title-md text-on-surface-variant absolute left-3.5 pointer-events-none" aria-hidden="true">person</span>
+                <input
+                  id="login-email"
+                  v-model="email"
+                  type="email"
+                  placeholder="nama@email.com"
+                  autocomplete="email"
+                  required
+                  class="w-full rounded-md bg-surface-container-low border border-outline-variant pl-11 pr-4 py-3 font-body text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-1 focus:ring-primary"
+                />
+              </div>
+            </div>
+
+            <PasswordField
+              v-model="password"
+              input-id="login-password"
+              label="Password"
+              placeholder="Masukkan password"
+              icon="key"
+              autocomplete="current-password"
+            />
+
+            <div class="pt-2">
+              <button
+                type="submit"
+                :disabled="isSubmitting"
+                class="w-full inline-flex items-center justify-center gap-2 rounded-md bg-primary-container px-4 py-3.5 text-on-primary-container font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span v-if="!isSubmitting">Continue</span>
+                <span v-else>Processing...</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="flex items-center gap-3">
+            <div class="flex-1 h-px bg-outline-variant" aria-hidden="true" />
+            <span class="font-body text-body-sm text-on-surface-variant">or</span>
+            <div class="flex-1 h-px bg-outline-variant" aria-hidden="true" />
+          </div>
+
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            class="w-full inline-flex items-center justify-center gap-3 rounded-md bg-surface-container-low border border-outline-variant px-4 py-3.5 text-on-surface font-label text-label-lg opacity-60 cursor-not-allowed"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" class="shrink-0">
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z" />
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z" />
+              <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z" />
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z" />
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+        </section>
+      </main>
     </div>
 
-    <form @submit.prevent="handleLogin" class="w-full max-w-sm space-y-5">
-      
-      <div v-if="errorMessage" class="bg-red-500/10 border border-red-500/50 text-red-500 text-sm rounded-xl p-3 text-center mb-4">
-        {{ errorMessage }}
-      </div>
-
-      <div class="relative">
-        <span class="absolute inset-y-0 left-0 flex items-center pl-5 text-gray-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-        </span>
-        <input type="email" v-model="email" placeholder="Email" class="w-full bg-gotik-card text-white rounded-2xl py-4 pl-14 pr-4 focus:outline-none focus:ring-2 focus:ring-gotik-yellow transition" required>
-      </div>
-
-      <div class="relative">
-        <span class="absolute inset-y-0 left-0 flex items-center pl-5 text-gray-400">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path></svg>
-        </span>
-        <input type="password" v-model="password" placeholder="Password" class="w-full bg-gotik-card text-white rounded-2xl py-4 pl-14 pr-4 focus:outline-none focus:ring-2 focus:ring-gotik-yellow transition" required>
-      </div>
-
-      <div class="pt-4">
-        <button type="submit" :disabled="isSubmitting" class="w-full bg-gotik-yellow hover:bg-yellow-500 text-black font-bold text-lg rounded-2xl py-4 transition duration-300 disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center">
-          <svg v-if="isSubmitting" class="animate-spin -ml-1 mr-3 h-5 w-5 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-          {{ isSubmitting ? 'Processing...' : 'Continue' }}
-        </button>
-      </div>
-    </form>
-
-    <div class="absolute bottom-8 text-gray-500 text-xs tracking-wider">
-      App Go-Tik V.0.1
-    </div>
+    <footer class="text-center py-6">
+      <p class="font-body text-body-sm text-on-surface-variant">App Go-Tik V.0.1</p>
+    </footer>
   </div>
 </template>

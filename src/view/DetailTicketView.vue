@@ -2,9 +2,13 @@
 import { ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import api from '@/api/api'
+import AppShell from '@/components/AppShell.vue'
+import TicketPass from '@/components/TicketPass.vue'
+import { useLogout } from '@/composables/useLogout'
 
 const router = useRouter()
 const route = useRoute()
+const { handleLogout } = useLogout()
 
 const loading = ref(true)
 const verifying = ref(false)
@@ -33,11 +37,10 @@ const fetchTicketDetail = async () => {
     loading.value = false
     return
   }
-  
+
   try {
     const response = await api.get(`/ticket/${uid}/detail`)
     const result = response.data
-    console.log(result)
     if (result.success && result.data) {
       const td = result.data
       ticketData.value = {
@@ -57,6 +60,7 @@ const fetchTicketDetail = async () => {
         purchaseDate: td.order_date || '-',
         verifiedAt: td.verified_at || null
       }
+      localStorage.setItem('last_detail_uid', String(uid))
     } else {
       errorMessage.value = result.message || 'Gagal memuat detail tiket'
     }
@@ -74,11 +78,11 @@ const handleVerify = async () => {
   if (!uid) return
   verifying.value = true
   errorMessage.value = ''
-  
+
   try {
     const response = await api.post(`/ticket/confirm/${uid}`)
     const result = response.data
-    
+
     if (result.success) {
       successMessage.value = result.message || 'Check-in Berhasil! Selamat datang.'
       ticketData.value.status = 'Terverifikasi'
@@ -100,124 +104,83 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[var(--color-gotik-dark)] text-white flex flex-col font-sans max-w-[480px] mx-auto relative border-x border-[#1a1a1a]">
-    
-    <!-- Header -->
-    <header class="flex items-center justify-between sticky top-0 z-50 bg-[var(--color-gotik-dark)] px-5 pt-6 pb-4 mb-2 relative">
-      <button @click="router.back()" class="text-[#bbb] hover:text-white transition z-10 w-10 h-10 flex items-center justify-center cursor-pointer">
-        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" class="currentColor" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 14 4 9l5-5"/>
-          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v1.5"/>
-        </svg>
-      </button>
-      <h1 class="text-[17px] font-bold absolute w-full text-center left-0 pointer-events-none tracking-wide text-white">Detail Ticket</h1>
-      <div class="w-10"></div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="px-5 pb-10 flex-1 relative flex flex-col">
-      <div v-if="loading" class="text-center py-10 mt-10">
-        <div class="inline-block w-8 h-8 rounded-full border-4 border-t-[var(--color-gotik-yellow)] border-gray-700 animate-spin"></div>
-        <p class="mt-4 text-gray-400 text-sm">Memuat detail tiket...</p>
-      </div>
-
-      <div v-else-if="errorMessage && !ticketData.uid" class="text-center py-10 px-4 bg-[#111] rounded-2xl border border-gray-800 mt-10">
-        <p class="text-[15px] font-medium text-gray-300">{{ errorMessage }}</p>
-      </div>
-
-      <div v-else class="rounded-[24px] border border-gray-600/80 bg-black overflow-hidden relative shadow-lg mt-2 mb-8 shrink-0 animate-fade-in">
-        
-        <!-- Image Cover -->
-        <div class="h-[180px] w-full relative overflow-hidden bg-gray-900 border-b border-gray-800">
-          <img :src="ticketData.image" alt="Event Cover" class="absolute top-0 left-0 w-full h-full object-cover select-none" />
-        </div>
-        
-        <!-- Details Body -->
-        <div class="pt-5 pb-8 px-5 bg-[#0a0a0a]">
-          <h3 class="text-[17px] font-bold mb-6 tracking-wide text-white">{{ ticketData.event }}</h3>
-          
-          <!-- Buyer Info -->
-          <div class="grid grid-cols-[110px_1fr] gap-y-2 mb-8 text-[15px]">
-            <div class="text-gray-200 font-normal">Nama</div>
-            <div class="text-gray-200">{{ ticketData.buyer.nama }}</div>
-            
-            <div class="text-gray-200 font-normal">Email</div>
-            <div class="text-gray-200">{{ ticketData.buyer.email }}</div>
-            
-            <div class="text-gray-200 font-normal">Invoice</div>
-            <div class="text-gray-200">{{ ticketData.buyer.invoice }}</div>
-
-            <div class="text-gray-200 font-normal">Pembelian</div>
-            <div class="text-gray-200">{{ ticketData.purchaseDate }}</div>
-
-            <div class="text-gray-200 font-normal">Verifikasi</div>
-            <div class="text-gray-200">{{ ticketData.verifiedAt || 'Belum diverifikasi' }}</div>
-          </div>
-          
-          <!-- Ticket Subtitle -->
-          <h4 class="text-[15px] font-bold mb-4 text-white">Ticket</h4>
-          
-          <!-- Ticket Types -->
-          <div class="grid grid-cols-[140px_30px_1fr] gap-y-2 mb-10 text-[15px]">
-            <template v-for="(ticket, idx) in ticketData.tickets" :key="idx">
-              <div class="text-gray-200 font-normal">{{ ticket.type }}</div>
-              <div class="text-white font-bold">{{ ticket.count }}</div>
-              <div class="text-gray-200">Ticket</div>
-            </template>
-          </div>
-          
-          <!-- Status -->
-          <div class="flex justify-between items-center text-[16px]">
-            <span class="text-white font-bold">Status</span>
-            <span class="text-[var(--color-gotik-yellow)] font-bold tracking-wide">{{ ticketData.status }}</span>
-          </div>
-          
-        </div>
-      </div>
-
-      <!-- Action Button (Verifikasi) -->
-      <div v-if="!loading && ticketData.uid" class="mt-auto pt-4 flex shrink-0 animate-fade-in">
-        <button v-if="ticketData.status !== 'Terverifikasi'" @click="handleVerify" :disabled="verifying" class="w-full bg-[var(--color-gotik-yellow)] text-black font-bold text-[18px] py-4 rounded-[14px] hover:opacity-90 transition shadow-sm flex items-center justify-center gap-2">
-          <span v-if="verifying" class="inline-block w-5 h-5 border-[2.5px] border-t-black border-black/30 rounded-full animate-spin"></span>
-          {{ verifying ? 'Memverifikasi...' : 'Verifikasi' }}
+  <AppShell active="detail" title="Detail Ticket" @logout="handleLogout">
+    <main class="flex-1 w-full max-w-4xl mx-auto px-gutter-lg lg:px-gutter-xl py-gutter-xl flex flex-col gap-6">
+      <!-- Desktop back row -->
+      <div class="hidden lg:flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="Kembali"
+          class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-low border border-outline-variant text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+          @click="router.back()"
+        >
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
         </button>
-        <button v-else class="w-full bg-[#1a1a1a] text-[#888] font-bold text-[18px] py-4 rounded-[14px] cursor-not-allowed shadow-sm border border-[#2a2a2a]">
-          Sudah Terverifikasi
-        </button>
-      </div>
-      
-      <!-- General Error Fallback for Verify failures (overlay/card bottom) -->
-      <div v-if="errorMessage && ticketData.uid" class="mt-4 p-3 bg-red-900/30 border border-red-500/50 rounded-xl text-red-200 text-sm text-center animate-fade-in">
-        {{ errorMessage }}
+        <h1 class="font-headline text-headline-md text-on-surface">Detail Ticket</h1>
       </div>
 
-      <!-- Success Modal Overlay -->
-      <div v-if="successMessage" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 px-5 backdrop-blur-sm animate-fade-in pointer-events-auto">
-        <div class="bg-[#111] border border-[var(--color-gotik-yellow)] w-full max-w-[340px] rounded-[24px] p-6 text-center relative shadow-[0_0_40px_rgba(255,215,0,0.15)] flex flex-col items-center transform transition-transform">
-          <div class="w-24 h-24 bg-[var(--color-gotik-yellow)] rounded-full flex items-center justify-center text-black mb-5 shadow-lg relative animate-[bounce_1s_ease-out]">
-            <div class="absolute inset-0 rounded-full border border-[var(--color-gotik-yellow)] animate-ping opacity-75"></div>
-            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" class="currentColor" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-              <polyline points="22 4 12 14.01 9 11.01"></polyline>
-            </svg>
-          </div>
-          <h3 class="text-white text-[22px] font-bold mb-2">Check-in Berhasil!</h3>
-          <p class="text-gray-400 text-[15px] mb-8 leading-relaxed">{{ successMessage }}<br><span class="text-gray-500 text-sm">Verifikasi telah dikonfirmasi.</span></p>
-          <button @click="router.back()" class="w-full bg-white text-black font-bold text-[16px] py-3.5 rounded-[12px] hover:bg-gray-200 transition shadow-sm">
-            Kembali
-          </button>
-        </div>
+      <div v-if="loading" class="text-center py-16">
+        <div class="inline-block w-10 h-10 rounded-full border-4 border-t-primary-container border-surface-container-highest animate-spin" />
+        <p class="mt-4 font-body text-body-sm text-on-surface-variant">Memuat detail tiket...</p>
       </div>
+
+      <div v-else-if="errorMessage && !ticketData.uid" class="rounded-lg bg-surface-container-low border border-outline-variant p-6 text-center">
+        <span class="material-symbols-outlined text-[40px] text-error" aria-hidden="true">error</span>
+        <p class="mt-2 font-body text-body-md text-on-surface-variant">{{ errorMessage }}</p>
+      </div>
+
+      <template v-else>
+        <TicketPass :ticket="ticketData">
+          <template #action>
+            <button
+              v-if="ticketData.status !== 'Terverifikasi'"
+              type="button"
+              :disabled="verifying"
+              class="w-full inline-flex items-center justify-center gap-2 rounded-md bg-primary-container px-4 py-3.5 text-on-primary-container font-label text-label-lg transition-colors hover:bg-primary disabled:opacity-60 disabled:cursor-not-allowed"
+              @click="handleVerify"
+            >
+              <span v-if="verifying" class="inline-block w-5 h-5 border-[2.5px] border-t-on-primary-container border-on-primary-container/30 rounded-full animate-spin" />
+              <span v-else class="material-symbols-outlined text-title-md" aria-hidden="true">verified</span>
+              <span>{{ verifying ? 'Memverifikasi...' : 'Verifikasi' }}</span>
+            </button>
+            <button
+              v-else
+              type="button"
+              disabled
+              class="w-full inline-flex items-center justify-center gap-2 rounded-md bg-surface-container-high border border-outline-variant px-4 py-3.5 text-on-surface-variant font-label text-label-lg cursor-not-allowed"
+            >
+              <span class="material-symbols-outlined text-title-md text-success" aria-hidden="true">verified</span>
+              <span>Sudah Terverifikasi</span>
+            </button>
+          </template>
+        </TicketPass>
+
+        <div v-if="errorMessage" class="rounded-md bg-error/10 border border-error/40 px-3 py-2.5 font-body text-body-sm text-error text-center">
+          {{ errorMessage }}
+        </div>
+      </template>
     </main>
-  </div>
-</template>
 
-<style scoped>
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(15px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.animate-fade-in {
-  animation: fade-in 0.4s ease-out forwards;
-}
-</style>
+    <!-- Success modal -->
+    <div v-if="successMessage" class="fixed inset-0 z-[100] flex items-center justify-center bg-surface-container-lowest/85 px-5 backdrop-blur-sm">
+      <div class="w-full max-w-sm rounded-xl bg-surface-container border border-primary-container p-6 text-center shadow-[0_0_40px_rgba(245,183,0,0.15)] flex flex-col items-center">
+        <div class="w-24 h-24 bg-primary-container rounded-full flex items-center justify-center text-on-primary-container mb-5 shadow-lg relative">
+          <div class="absolute inset-0 rounded-full border border-primary-container animate-ping opacity-75" />
+          <span class="material-symbols-outlined text-[48px]" aria-hidden="true">check_circle</span>
+        </div>
+        <h3 class="font-headline text-headline-md text-on-surface mb-2">Check-in Berhasil!</h3>
+        <p class="font-body text-body-md text-on-surface-variant mb-8 leading-relaxed">
+          {{ successMessage }}<br />
+          <span class="text-body-sm">Verifikasi telah dikonfirmasi.</span>
+        </p>
+        <button
+          type="button"
+          class="w-full rounded-md bg-on-surface text-surface font-label text-label-lg py-3.5 hover:opacity-90 transition"
+          @click="router.back()"
+        >
+          Kembali
+        </button>
+      </div>
+    </div>
+  </AppShell>
+</template>

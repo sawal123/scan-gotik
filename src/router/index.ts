@@ -6,6 +6,8 @@ import ListView from '../view/ListView.vue'
 import DetailTicketView from '../view/DetailTicketView.vue'
 import ScanBarcode from '../view/ScanBarcode.vue'
 import ResultQrcode from '../view/ResultQrcode.vue'
+import ProfileView from '../view/ProfileView.vue'
+import EditPasswordView from '../view/EditPasswordView.vue'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -44,6 +46,16 @@ const router = createRouter({
             path: '/result',
             name: 'result',
             component: ResultQrcode
+        },
+        {
+            path: '/profile',
+            name: 'profile',
+            component: ProfileView
+        },
+        {
+            path: '/password',
+            name: 'edit-password',
+            component: EditPasswordView
         }
     ]
 })
